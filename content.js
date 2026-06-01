@@ -2,6 +2,7 @@
 
 let settings = {}; // keys: hide_<id> and min_<id>
 let discoveredSections = []; // [{id, label, element, collapsible, detailsEl}]
+const detailsMinimizedState = new WeakMap(); // detailsEl -> last applied minimize state
 
 /**
  * Generates a stable base key from a section label.
@@ -176,9 +177,16 @@ function applySettings() {
 
     // Minimize: collapse the <details> element (only for collapsible sections)
     if (section.collapsible && section.detailsEl) {
-      if (settings[minKey] && !settings[hideKey]) {
+      const shouldMinimize = !!settings[minKey] && !settings[hideKey];
+      const wasMinimized = detailsMinimizedState.get(section.detailsEl) || false;
+
+      // Collapse only when entering minimized state for this details node.
+      // This avoids immediately undoing a manual user expand on every mutation tick.
+      if (shouldMinimize && !wasMinimized) {
         section.detailsEl.removeAttribute('open');
       }
+
+      detailsMinimizedState.set(section.detailsEl, shouldMinimize);
       // Don't force-open — let the user manually open/close if not minimized
     }
   }
